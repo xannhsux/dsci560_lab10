@@ -1,6 +1,7 @@
 import os
 import asyncio
 from typing import Optional, List
+from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends, HTTPException, status, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -32,7 +33,7 @@ app.add_middleware(
 )
 
 # Serve frontend
-app.mount("/", StaticFiles(directory="../frontend", html=True), name="static")
+
 
 manager = ConnectionManager()
 
@@ -160,3 +161,7 @@ async def websocket_endpoint(websocket: WebSocket):
             await websocket.send_json({"type": "ack", "echo": data})
     except WebSocketDisconnect:
         manager.disconnect(websocket)
+
+
+# Register the catch-all frontend after API and WebSocket routes.
+app.mount("/", StaticFiles(directory=Path(__file__).resolve().parents[1] / "frontend", html=True), name="static")

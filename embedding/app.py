@@ -1,113 +1,77 @@
-import streamlit as st
+"""Streamlit client for the asynchronous semantic retrieval service."""
+import os
+
 from dotenv import load_dotenv
-from PyPDF2 import PdfReader
-from langchain.text_splitter import CharacterTextSplitter
-from langchain.embeddings import OpenAIEmbeddings, HuggingFaceEmbeddings
-from langchain.vectorstores import FAISS
-from langchain.chat_models import ChatOpenAI
-from langchain.memory import ConversationBufferMemory
-from langchain.chains import ConversationalRetrievalChain
-from htmlTemplates import css, bot_template, user_template
-from langchain import HuggingFacePipeline
-from langchain.llms import LlamaCpp
+import requests
+import streamlit as st
+
+load_dotenv()
+BASE_URL = os.getenv('RAG_API_URL', 'http://localhost:8010').rstrip('/')
+KEY = os.getenv('RAG_API_KEY', '')
+HEADERS = {'Authorization': 'Bearer ' + KEY} if KEY else {}
 
 
-def get_pdf_text(pdf_docs):
-    text = ""
-    for pdf in pdf_docs:
-        pdf_reader = PdfReader(pdf)
-        for page in pdf_reader.pages:
-            text += page.extract_text()
-    return text
-
-
-def get_text_chunks(text):
-    text_splitter = CharacterTextSplitter(
-        separator="\n",
-        chunk_size=500,
-        chunk_overlap=100,
-        length_function=len
-    )
-    chunks = text_splitter.split_text(text)
-    return chunks
-
-
-def get_vectorstore(text_chunks):
-    embeddings = OpenAIEmbeddings()
-    # embeddings = HuggingFaceEmbeddings(
-    #     model_name="sentence-transformers/all-MiniLM-L6-v2")
-    vectorstore = FAISS.from_texts(texts=text_chunks, embedding=embeddings)
-    return vectorstore
-
-
-def get_conversation_chain(vectorstore):
-    llm = ChatOpenAI()
-    # llm = HuggingFacePipeline.from_model_id(
-    #     model_id="lmsys/vicuna-7b-v1.3",
-    #     task="text-generation",
-    #     model_kwargs={"temperature": 0.01},
-    # )
-    # llm = LlamaCpp(
-    #     model_path="models/llama-2-7b-chat.ggmlv3.q4_1.bin",  n_ctx=1024, n_batch=512)
-
-    memory = ConversationBufferMemory(
-        memory_key='chat_history', return_messages=True)
-    conversation_chain = ConversationalRetrievalChain.from_llm(
-        llm=llm,
-        retriever=vectorstore.as_retriever(
-            search_type="similarity", search_kwargs={"k": 4}),
-        memory=memory,
-    )
-    return conversation_chain
-
-
-def handle_userinput(user_question):
-    response = st.session_state.conversation({'question': user_question})
-    st.session_state.chat_history = response['chat_history']
-
-    for i, message in enumerate(st.session_state.chat_history):
-        if i % 2 == 0:
-            st.write(user_template.replace(
-                "{{MSG}}", message.content), unsafe_allow_html=True)
-        else:
-            st.write(bot_template.replace(
-                "{{MSG}}", message.content), unsafe_allow_html=True)
+def call(method, path, **kwargs):
+    response = requests.request(method, BASE_URL + path, headers=HEADERS, timeout=120, **kwargs)
+    if not response.ok:
+        try:
+            detail = response.json().get('detail', response.text)
+        except ValueError:
+            detail = response.text
+        raise RuntimeError(f'{response.status_code}: {detail}')
+    return response.json()
 
 
 def main():
-    load_dotenv()
-    st.set_page_config(page_title="Chat with PDFs",
-                       page_icon=":robot_face:")
-    st.write(css, unsafe_allow_html=True)
-
-    if "conversation" not in st.session_state:
-        st.session_state.conversation = None
-    if "chat_history" not in st.session_state:
-        st.session_state.chat_history = None
-
-    st.header("Chat with PDFs :robot_face:")
-    user_question = st.text_input("Ask questions about your documents:")
-    if user_question:
-        handle_userinput(user_question)
-
+    st.set_page_config(page_title='FAISS RAG Chatbot', page_icon='📚')
+    st.title('FAISS RAG Chatbot')
+    st.caption('Local semantic embeddings, asynchronous indexing, and source-linked retrieval.')
+    st.session_state.setdefault('jobs', {})
+    st.session_state.setdefault('messages', [])
     with st.sidebar:
-        st.subheader("Your documents")
-        pdf_docs = st.file_uploader(
-            "Upload your PDFs here and click on 'Process'", accept_multiple_files=True)
-        if st.button("Process"):
-            with st.spinner("Processing"):
-                # get pdf text
-                raw_text = get_pdf_text(pdf_docs)
-
-                # get the text chunks
-                text_chunks = get_text_chunks(raw_text)
-
-                # create vector store
-                vectorstore = get_vectorstore(text_chunks)
-
-                # create conversation chain
-                st.session_state.conversation = get_conversation_chain(
-                    vectorstore)
+        st.header('Documents')
+        uploads = st.file_uploader('Upload PDFs or text files', type=['pdf', 'txt'], accept_multiple_files=True)
+        if st.button('Submit documents', disabled=not uploads):
+            for upload in uploads:
+                try:
+                    if upload.name.lower().endswith('.pdf'):
+                        job = call('POST', '/documents/pdf', files={'file': (upload.name, upload.getvalue(), 'application/pdf')})
+                    else:
+                        job = call('POST', '/documents', json={'filename': upload.name, 'text': upload.getvalue().decode('utf-8')})
+                    st.session_state.jobs[job['job_id']] = upload.name
+                    st.success(f'Queued {upload.name}')
+                except (requests.RequestException, RuntimeError, UnicodeError) as exc:
+                    st.error(str(exc))
+        if st.button('Refresh job status'):
+            for job_id, filename in st.session_state.jobs.items():
+                try:
+                    job = call('GET', '/jobs/' + job_id)
+                    st.write(f'{filename}: {job["state"]}')
+                    if job.get('error'):
+                        st.warning(job['error'])
+                except (requests.RequestException, RuntimeError) as exc:
+                    st.error(str(exc))
+        generate = st.checkbox('Generate an answer with the configured LLM', value=False)
+        st.caption('Wait for jobs to become ready. Generation requires backend model configuration.')
+    for message in st.session_state.messages:
+        with st.chat_message(message['role']):
+            st.write(message['content'])
+    question = st.chat_input('Ask about your indexed documents')
+    if question:
+        st.session_state.messages.append({'role': 'user', 'content': question})
+        with st.chat_message('user'):
+            st.write(question)
+        with st.chat_message('assistant'):
+            try:
+                result = call('POST', '/answer' if generate else '/search', json={'query': question, 'k': 4})
+                content = result.get('answer', 'Retrieved passages:')
+                st.write(content)
+                for i, hit in enumerate(result['hits'], 1):
+                    with st.expander(f'[{i}] {hit["filename"]} · chunk {hit["chunk_id"]} · score {hit["score"]:.3f}'):
+                        st.write(hit['text'])
+                st.session_state.messages.append({'role': 'assistant', 'content': content})
+            except (requests.RequestException, RuntimeError) as exc:
+                st.error(str(exc))
 
 
 if __name__ == '__main__':

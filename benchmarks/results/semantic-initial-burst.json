@@ -1,0 +1,203 @@
+{
+  "timestamp_utc": "2026-12-14T20:38:04.182498+00:00",
+  "environment": {
+    "platform": "macOS-14.4-arm64-arm-64bit",
+    "python": "3.12.4",
+    "processes": "one API, two ingestion workers, one indexing worker, one Redis; same host",
+    "packages": {
+      "fastembed": "0.10.0",
+      "onnxruntime": "1.32.0",
+      "faiss-cpu": "1.15.1",
+      "redis": "8.2.1",
+      "fastapi": "0.168.1",
+      "numpy": "2.5.5"
+    }
+  },
+  "ingestion": {
+    "documents": 76,
+    "chunks": 76,
+    "elapsed_seconds": 0.9040007089497522,
+    "worker_documents": {
+      "ingest-1": 38,
+      "ingest-0": 38
+    },
+    "all_ready": true
+  },
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "redis_version": "8.12.2",
+  "quality": {
+    "scope": "12 hand-authored smoke questions, one relevant document each, 64 office distractors",
+    "recall_at_4": 1.0,
+    "mrr_at_4": 0.9166666666666666,
+    "cases": [
+      {
+        "question": "What gear helps prevent slipping on frozen hiking paths?",
+        "expected": "snow.txt",
+        "retrieved": [
+          "snow.txt",
+          "layers.txt",
+          "blisters.txt",
+          "lightning.txt"
+        ],
+        "rank": 1
+      },
+      {
+        "question": "How do I make stream water safe to drink?",
+        "expected": "water.txt",
+        "retrieved": [
+          "water.txt",
+          "heat.txt",
+          "layers.txt",
+          "blisters.txt"
+        ],
+        "rank": 1
+      },
+      {
+        "question": "How can hikers reduce the risk of overheating?",
+        "expected": "heat.txt",
+        "retrieved": [
+          "heat.txt",
+          "snow.txt",
+          "lightning.txt",
+          "altitude.txt"
+        ],
+        "rank": 1
+      },
+      {
+        "question": "How should I find my way when my phone has no signal?",
+        "expected": "navigation.txt",
+        "retrieved": [
+          "navigation.txt",
+          "lightning.txt",
+          "emergency.txt",
+          "snow.txt"
+        ],
+        "rank": 1
+      },
+      {
+        "question": "Where should I go if a storm starts while I am on a mountain summit?",
+        "expected": "lightning.txt",
+        "retrieved": [
+          "lightning.txt",
+          "navigation.txt",
+          "snow.txt",
+          "emergency.txt"
+        ],
+        "rank": 1
+      },
+      {
+        "question": "How can I avoid painful rubbing on my feet during a long walk?",
+        "expected": "blisters.txt",
+        "retrieved": [
+          "blisters.txt",
+          "layers.txt",
+          "lightning.txt",
+          "snow.txt"
+        ],
+        "rank": 1
+      },
+      {
+        "question": "How should I store food overnight in bear country?",
+        "expected": "wildlife.txt",
+        "retrieved": [
+          "wildlife.txt",
+          "leave-no-trace.txt",
+          "snow.txt",
+          "navigation.txt"
+        ],
+        "rank": 1
+      },
+      {
+        "question": "How can I minimize environmental damage on a hike?",
+        "expected": "leave-no-trace.txt",
+        "retrieved": [
+          "lightning.txt",
+          "leave-no-trace.txt",
+          "snow.txt",
+          "permits.txt"
+        ],
+        "rank": 2
+      },
+      {
+        "question": "What should I do if I get dizzy after climbing to high elevation?",
+        "expected": "altitude.txt",
+        "retrieved": [
+          "altitude.txt",
+          "lightning.txt",
+          "heat.txt",
+          "snow.txt"
+        ],
+        "rank": 1
+      },
+      {
+        "question": "What clothing system keeps me warm and dry in changing weather?",
+        "expected": "layers.txt",
+        "retrieved": [
+          "layers.txt",
+          "heat.txt",
+          "blisters.txt",
+          "snow.txt"
+        ],
+        "rank": 1
+      },
+      {
+        "question": "How should I prepare others in case I do not return from a hike?",
+        "expected": "emergency.txt",
+        "retrieved": [
+          "permits.txt",
+          "emergency.txt",
+          "lightning.txt",
+          "leave-no-trace.txt"
+        ],
+        "rank": 2
+      },
+      {
+        "question": "What paperwork might I need before entering a protected hiking area?",
+        "expected": "permits.txt",
+        "retrieved": [
+          "permits.txt",
+          "leave-no-trace.txt",
+          "navigation.txt",
+          "emergency.txt"
+        ],
+        "rank": 1
+      }
+    ]
+  },
+  "serial_search": {
+    "queries": 12,
+    "includes_embedding_and_http": true,
+    "query_cache": false,
+    "all_under_1_second": true,
+    "p50_ms": 11.380000039935112,
+    "p95_ms": 12.223201704910025,
+    "p99_ms": 12.245806659338996,
+    "max_ms": 12.251457897946239
+  },
+  "load": {
+    "endpoint": "POST /search",
+    "scheduled_clients": 500,
+    "rounds": 3,
+    "total_requests": 1500,
+    "valid_relevant_responses": 1302,
+    "peak_client_requests_in_flight": 500,
+    "errors": {
+      "ConnectError": 105,
+      "ReadError": 83,
+      "invalid_or_irrelevant_response": 10
+    },
+    "status_counts": {
+      "200": 1312
+    },
+    "duration_seconds": 19.986659624963067,
+    "requests_per_second": 75.05005979721196,
+    "query_cache": false,
+    "includes_query_embedding": true,
+    "includes_generation": false,
+    "p50_ms": 1997.354749997612,
+    "p95_ms": 6164.583123323973,
+    "p99_ms": 6693.114650740754,
+    "max_ms": 7571.360833011568
+  },
+  "passed": false
+}

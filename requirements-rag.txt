@@ -1,0 +1,9 @@
+fastapi==0.168.1
+uvicorn[standard]==0.57.0
+fastembed==0.10.0
+faiss-cpu==1.15.1
+numpy==2.5.5
+redis==8.2.1
+pypdf==7.4.0
+python-multipart==0.0.34
+httpx==0.29.0

@@ -1,0 +1,53 @@
+{
+  "timestamp_utc": "2026-12-14T20:27:39.916268+00:00",
+  "environment": {
+    "platform": "macOS-14.4-arm64-arm-64bit",
+    "processor": "arm",
+    "python": "3.12.4",
+    "database": "isolated temporary SQLite",
+    "server_workers": 1,
+    "packages": {
+      "faiss-cpu": "1.15.1",
+      "numpy": "2.5.5",
+      "fastapi": "0.168.1",
+      "uvicorn": "0.57.0",
+      "sqlalchemy": "2.1.10",
+      "httpx": "0.29.0"
+    }
+  },
+  "retrieval": {
+    "scope": "FAISS only; synthetic normalized vectors, not PDF semantic quality or end-to-end RAG",
+    "index": "IndexFlatL2",
+    "vectors": 10000,
+    "dimensions": 384,
+    "k": 4,
+    "queries": 200,
+    "threads": 1,
+    "index_build_ms": 0.379708013497293,
+    "source_neighbor_top1_accuracy": 1.0,
+    "all_searches_under_1_second": true,
+    "p50_ms": 0.26506243739277124,
+    "p95_ms": 0.30923299491405487,
+    "p99_ms": 0.33074341015890235,
+    "max_ms": 0.3434999380260706
+  },
+  "api": {
+    "scope": "Loopback HTTP GET /api/messages, one seeded message; excludes LLM, writes under load, and WebSockets",
+    "scheduled_clients": 500,
+    "peak_client_requests_in_flight": 500,
+    "rounds": 3,
+    "total_requests": 1500,
+    "valid_responses": 1500,
+    "status_counts": {
+      "200": 1500
+    },
+    "errors": {},
+    "duration_seconds": 5.317701583029702,
+    "requests_per_second": 282.0767537589786,
+    "passed": true,
+    "p50_ms": 973.0151665280573,
+    "p95_ms": 1661.526853783289,
+    "p99_ms": 1883.7235080823302,
+    "max_ms": 2074.934499920346
+  }
+}

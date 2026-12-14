@@ -1,6 +1,6 @@
 fastapi
 uvicorn[standard]
-SQLAlchemy>=2.0.0
+SQLAlchemy[asyncio]>=2.0.0
 asyncmy
 passlib[bcrypt]
 python-jose[cryptography]

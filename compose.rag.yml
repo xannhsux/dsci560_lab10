@@ -1,0 +1,46 @@
+x-rag: &rag
+  build:
+    context: .
+    dockerfile: Dockerfile.rag
+  environment: &environment
+    RAG_REDIS_URL: redis://redis:6379/0
+    RAG_NAMESPACE: ${RAG_NAMESPACE:-rag:v1}
+    RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+    FASTEMBED_CACHE_PATH: /models
+    RAG_QUERY_CACHE_SIZE: ${RAG_QUERY_CACHE_SIZE:-512}
+    RAG_MODEL_THREADS: ${RAG_MODEL_THREADS:-2}
+    RAG_API_KEY: ${RAG_API_KEY:-}
+    RAG_LLM_MODEL: ${RAG_LLM_MODEL:-}
+    RAG_LLM_BASE_URL: ${RAG_LLM_BASE_URL:-}
+    RAG_LLM_API_KEY: ${RAG_LLM_API_KEY:-}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - model-cache:/models
+  depends_on:
+    redis:
+      condition: service_healthy
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - rag-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 1s
+      retries: 30
+  api:
+    <<: *rag
+    ports:
+      - "127.0.0.1:8010:8010"
+  ingest:
+    <<: *rag
+    command: python -m rag_service.worker ingest
+  index:
+    <<: *rag
+    command: python -m rag_service.worker index
+volumes:
+  rag-data:
+  model-cache:

@@ -1,0 +1,19 @@
+# Local credentials and environments
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+# Android build output
+**/.gradle/
+**/build/
+**/local.properties
+# Temporary databases
+*.sqlite
+*.sqlite3
+
+# Downloaded embedding models
+.cache/

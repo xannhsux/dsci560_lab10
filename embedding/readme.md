@@ -1,51 +1,20 @@
-# PDFs Chatbot using Langchain, GPT 3.5 and Llama 2
-This is a Python gui application that demonstrates how to build a custom PDF chatbot using LangChain and GPT 3.5 / Llama 2. 
+# PDF Retrieval Interface
 
+The default `app.py` is now a Streamlit client for the asynchronous retrieval service. See the [root README](../README.md) for setup, configuration, API examples, and measured performance.
 
-## How it works (GPT 3.5)
-1. The application gui is built using streamlit
-2. The application reads text from PDF files, splits it into chunks
-3. Uses OpenAI Embedding API to generate embedding vectors used to find the most relevant content to a user's question 
-4. Build a conversational retrieval chain using Langchain
-5. Use OpenAI GPT API to generate respond based on content in PDF
+## Start the Interface
 
+From the repository root, with the retrieval API running:
 
-## Requirements
-1. Install the following Python packages:
-```
-pip install streamlit pypdf2 langchain python-dotenv faiss-cpu openai sentence_transformers
+```bash
+python -m pip install -r embedding/requirements.txt
+streamlit run embedding/app.py
 ```
 
-2. Create a `.env` file in the root directory of the project and add the following environment variables:
-```
-OPENAI_API_KEY= # Your OpenAI API key
-```
+Set `RAG_API_URL` to override `http://localhost:8010`, and set `RAG_API_KEY` if backend authentication is enabled.
 
+## Original LangChain Prototype
 
-## Code Structure
+`legacy_app.py` preserves the original standalone PDF chatbot. It uses PyPDF2, legacy LangChain imports, OpenAI embeddings, a FAISS Top-4 retriever, and conversation memory. It is separate from the new worker pipeline and is not included in the current performance measurements.
 
-The code is structured as follows:
-
-- `app.py`: The main application file that defines the Streamlit gui app and the user interface.
-    * get_pdf_text function: reads text from PDF files
-    * get_text_chunks function: splits text into chunks
-    * get_vectorstore function: creates a FAISS vectorstore from text chunks and their embeddings
-    * get_conversation_chain function: creates a retrieval chain from vectorstore
-    * handle_userinput function: generates response from OpenAI GPT API
-- `htmlTemplates.py`: A module that defines HTML templates for the user interface.
-
-
-## How to run
-```
-streamlit run app.py
-```
-
-
-## Update to use Llama 2 running locally
-1. Install Python bindings for llama.cpp library
-```
-pip install llama-cpp-python
-```
-2. Download the llama 2 7B GGML model from https://huggingface.co/TheBloke/LLaMa-7B-GGML/blob/main/llama-7b.ggmlv3.q4_1.bin and place it in the models folder
-3. Switch language model to use Llama 2 loaded by LlamaCpp
-4. Switch embedding model to MiniLM-L6-v2 using HuggingFaceEmbeddings
+The legacy app needs compatible historical dependencies and an `OPENAI_API_KEY`. Its commented local-model alternatives require code changes and model files; they are not active runtime options.
